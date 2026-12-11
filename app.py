@@ -1,61 +1,120 @@
-import os
 import streamlit as st
 import cv2
 import numpy as np
+import onnxruntime as ort
 from PIL import Image
+
 from src.image_processing import preprocess_image, detect_exudate_candidates
 from src.features import extract_features
-from src.model_utils import load_model, predict_image
 
-st.set_page_config(page_title="Diabetic Retinopathy Screening", page_icon="👁️", layout="wide")
-st.title("Diabetic Retinopathy Detection Project")
-st.caption("Educational computer-vision prototype. Not a medical diagnostic device.")
-
-st.warning(
-    "This prototype is for learning and research only. It has not been clinically validated. "
-    "Do not use its output to diagnose, treat, or rule out diabetic retinopathy. "
-    "A qualified eye-care professional must interpret retinal images."
+st.set_page_config(
+    page_title="Diabetic Retinopathy Detection",
+    page_icon="👁️",
+    layout="wide"
 )
 
-uploaded = st.file_uploader("Upload a retinal fundus image", type=["jpg", "jpeg", "png", "bmp"])
+st.title("Diabetic Retinopathy Detection")
+st.caption("Educational Computer Vision Project")
+
+st.warning(
+    "This is an educational prototype, not a medical diagnostic device. "
+    "Consult a qualified eye-care professional for medical decisions."
+)
+
+MODEL_PATH = "dr_mobilenetv2_model.onnx"
+
+LABELS = [
+    "No DR",
+    "Mild DR",
+    "Moderate DR",
+    "Severe DR",
+    "Proliferative DR"
+]
+
+@st.cache_resource
+def load_onnx_model():
+    return ort.InferenceSession(
+        MODEL_PATH,
+        providers=["CPUExecutionProvider"]
+    )
+
+uploaded = st.file_uploader(
+    "Upload Retinal Fundus Image",
+    type=["jpg", "jpeg", "png", "bmp"]
+)
+
 if uploaded:
+
     pil_image = Image.open(uploaded).convert("RGB")
     rgb = np.array(pil_image)
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
     processed = preprocess_image(bgr)
     mask = detect_exudate_candidates(bgr)
+
     col1, col2, col3 = st.columns(3)
+
     with col1:
-        st.subheader("Original image")
+        st.subheader("Original Image")
         st.image(rgb, use_container_width=True)
+
     with col2:
-        st.subheader("Preprocessed green channel")
+        st.subheader("Preprocessed Green Channel")
         st.image(processed, clamp=True, use_container_width=True)
+
     with col3:
-        st.subheader("Candidate bright regions")
+        st.subheader("Candidate Bright Regions")
         st.image(mask, clamp=True, use_container_width=True)
 
-    st.subheader("Image features")
-    feats = extract_features(bgr)
-    st.json({k: round(float(v), 5) for k, v in feats.items()})
+    st.subheader("Image Features")
 
-    model_path = "models/dr_svm_pipeline.joblib"
-    if os.path.exists(model_path):
-        try:
-            model = load_model(model_path)
-            label, confidence = predict_image(model, bgr)
-            st.subheader("Model result")
-            st.metric("Predicted class", label)
-            st.write(f"Model probability estimate: {confidence:.1%}" if confidence is not None
-                     else "This model does not provide probability estimates.")
-            st.caption("The score is a model output, not a clinical probability.")
-        except Exception as exc:
-            st.error(f"Could not run the saved model: {exc}")
-    else:
-        st.info(
-            "No trained model was found yet. Add labelled images to data/dataset/<class_name>/ "
-            "and run `python train.py` as described in README.md."
-        )
+    feats = extract_features(bgr)
+
+    st.json({
+        k: round(float(v), 5)
+        for k, v in feats.items()
+    })
+
+    st.subheader("Prediction Result")
+
+    try:
+        model = load_onnx_model()
+
+        img = pil_image.resize((224, 224))
+        img_array = np.array(img).astype(np.float32) / 255.0
+        img_array = np.expand_dims(img_array, axis=0)
+
+        input_name = model.get_inputs()[0].name
+        output_name = model.get_outputs()[0].name
+
+        prediction = model.run(
+            [output_name],
+            {input_name: img_array}
+        )[0]
+
+        predicted_class = int(np.argmax(prediction[0]))
+        confidence = float(np.max(prediction[0])) * 100
+
+        if predicted_class >= len(LABELS):
+            st.error("Unexpected model output class.")
+        else:
+            st.success(
+                f"Predicted Grade: {predicted_class} - "
+                f"{LABELS[predicted_class]}"
+            )
+
+            st.metric(
+                "Model Confidence Score",
+                f"{confidence:.2f}%"
+            )
+
+            st.caption(
+                "Model output score only. Not a clinically validated probability."
+            )
+
+    except Exception as e:
+        st.error(f"Prediction Error: {e}")
+
 else:
-    st.info("Upload an image to inspect preprocessing, candidate regions, and features.")
+    st.info("Upload a retinal image to start analysis.")
+
