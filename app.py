@@ -8,7 +8,7 @@ from src.features import extract_features
 from src.model_utils import load_model, predict_image
 
 st.set_page_config(page_title="Diabetic Retinopathy Screening", page_icon="👁️", layout="wide")
-st.title("Diabetic Retinopathy – Retinal Image Analysis")
+st.title("Diabetic Retinopathy Detection Project")
 st.caption("Educational computer-vision prototype. Not a medical diagnostic device.")
 
 st.warning(
