@@ -280,6 +280,9 @@ if st.session_state.last_batch_results:
 
 # PREDICTION HISTORY
 
+
+# PREDICTION HISTORY
+
 st.divider()
 st.header("Prediction History")
 
@@ -289,18 +292,28 @@ if st.session_state.prediction_history:
         st.session_state.prediction_history
     )
 
+    # Display only selected columns
+    display_columns = [
+        "Image Name",
+        "Predicted Grade",
+        "Date & Time",
+        "DR Category",
+        "Model Output Score (%)"
+    ]
+
     st.dataframe(
-        history_df,
+        history_df[display_columns],
         use_container_width=True
     )
 
-    csv_data = history_df.to_csv(
+    # Download only selected columns
+    csv_data = history_df[display_columns].to_csv(
         index=False,
         encoding="utf-8-sig"
     )
 
     st.download_button(
-        label="Download All Results as CSV",
+        label="Download Results as CSV",
         data=csv_data,
         file_name="dr_prediction_history.csv",
         mime="text/csv"
