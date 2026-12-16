@@ -1,3 +1,4 @@
+
 import streamlit as st
 import cv2
 import numpy as np
@@ -14,7 +15,9 @@ from src.image_processing import (
 from src.features import extract_features
 
 
+# --------------------------------
 # PAGE CONFIGURATION
+# --------------------------------
 
 st.set_page_config(
     page_title="Diabetic Retinopathy Detection",
@@ -22,16 +25,131 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("👁️ Diabetic Retinopathy Detection")
-st.caption("Educational Computer Vision Project")
+
+# --------------------------------
+# BLUE AND WHITE DESIGN
+# --------------------------------
+
+st.markdown("""
+<style>
+
+.stApp {
+    background-color: #F4F8FF;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1200px;
+}
+
+h1, h2, h3 {
+    color: #174EA6 !important;
+}
+
+p, label {
+    color: #26364D;
+}
+
+.header-box {
+    background: linear-gradient(120deg, #174EA6, #3679D9);
+    padding: 30px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+
+.header-box h1 {
+    color: white !important;
+    margin-bottom: 5px;
+}
+
+.header-box p {
+    color: #EAF2FF !important;
+    margin-bottom: 0;
+}
+
+.section-box {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #DCE7F7;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.result-card {
+    background: white;
+    border: 1px solid #DCE7F7;
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+}
+
+.result-card h2 {
+    color: #174EA6;
+}
+
+div.stButton > button {
+    background-color: #174EA6;
+    color: white;
+    border-radius: 9px;
+    border: none;
+    padding: 10px 20px;
+    font-weight: 600;
+}
+
+div.stButton > button:hover {
+    background-color: #0D367A;
+    color: white;
+    border: none;
+}
+
+div[data-testid="stDownloadButton"] button {
+    background-color: #E8F1FF;
+    color: #174EA6;
+    border: 1px solid #B9D0F5;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+div[data-testid="stDownloadButton"] button:hover {
+    background-color: #D6E6FF;
+    color: #174EA6;
+    border: 1px solid #174EA6;
+}
+
+div[data-testid="stDataFrame"] {
+    background-color: white;
+    border-radius: 10px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------
+# HEADER
+# --------------------------------
+
+st.markdown("""
+<div class="header-box">
+    <h1>👁️ Diabetic Retinopathy Detection</h1>
+    <p>AI-Based Retinal Image Analysis</p>
+    <p>Educational Computer Vision Project</p>
+</div>
+""", unsafe_allow_html=True)
+
 
 st.warning(
-    "This is an educational prototype, not a medical diagnostic device. "
-    "Consult a qualified eye-care professional for medical decisions."
+    "Educational prototype only. This application is not a "
+    "medical diagnostic device. Consult a qualified eye-care "
+    "professional for medical decisions."
 )
 
 
+# --------------------------------
 # MODEL SETTINGS
+# --------------------------------
 
 MODEL_PATH = "dr_mobilenetv2_model.onnx"
 
@@ -52,7 +170,9 @@ def load_onnx_model():
     )
 
 
+# --------------------------------
 # SESSION STATE
+# --------------------------------
 
 if "prediction_history" not in st.session_state:
     st.session_state.prediction_history = []
@@ -61,9 +181,14 @@ if "last_batch_results" not in st.session_state:
     st.session_state.last_batch_results = []
 
 
-# MULTIPLE IMAGE UPLOAD
+# --------------------------------
+# IMAGE UPLOAD
+# --------------------------------
 
-st.header("Upload Retinal Images")
+st.markdown(
+    '<div class="section-box"><h3>📤 Upload Retinal Images</h3></div>',
+    unsafe_allow_html=True
+)
 
 uploaded_files = st.file_uploader(
     "Select one or more retinal images",
@@ -78,12 +203,11 @@ if uploaded_files:
         f"{len(uploaded_files)} image(s) uploaded successfully!"
     )
 
-    st.write("Uploaded Image Names:")
+    with st.expander("View Uploaded Image Names"):
+        for file in uploaded_files:
+            st.write("📷", file.name)
 
-    for file in uploaded_files:
-        st.write("📷", file.name)
-
-    if st.button("Predict All Images", type="primary"):
+    if st.button("🔍 Predict All Images", type="primary"):
 
         st.session_state.last_batch_results = []
 
@@ -103,7 +227,9 @@ if uploaded_files:
                         f"Processing: {uploaded.name}"
                     )
 
-                    pil_image = Image.open(uploaded).convert("RGB")
+                    pil_image = Image.open(
+                        uploaded
+                    ).convert("RGB")
 
                     rgb = np.array(pil_image)
 
@@ -140,7 +266,10 @@ if uploaded_files:
                         {input_name: img_array}
                     )[0]
 
-                    if prediction.ndim != 2 or prediction.shape[1] != 5:
+                    if (
+                        prediction.ndim != 2
+                        or prediction.shape[1] != 5
+                    ):
                         raise ValueError(
                             f"Unexpected model output shape: {prediction.shape}"
                         )
@@ -153,7 +282,7 @@ if uploaded_files:
                         np.max(prediction[0])
                     ) * 100
 
-                    # RESULT ROW
+                    # RESULT
 
                     result = {
                         "Date & Time": datetime.now().strftime(
@@ -194,39 +323,44 @@ if uploaded_files:
                     (index + 1) / len(uploaded_files)
                 )
 
-            status.success("Image processing completed!")
+            status.success(
+                "All image processing completed!"
+            )
 
         except Exception as e:
             st.error(f"Model Error: {e}")
 
 
-# DISPLAY BATCH RESULTS
+# --------------------------------
+# PREDICTION RESULTS
+# --------------------------------
 
 if st.session_state.last_batch_results:
 
     st.divider()
-    st.header("Prediction Results")
+
+    st.header("📊 Prediction Results")
 
     for item in st.session_state.last_batch_results:
 
         result = item["result"]
 
         with st.expander(
-            f"{result['Image Name']} - {result['DR Category']}",
+            f"📷 {result['Image Name']} - {result['DR Category']}",
             expanded=True
         ):
 
             col1, col2, col3 = st.columns(3)
 
             with col1:
-                st.write("Original Image")
+                st.subheader("Original Image")
                 st.image(
                     item["image"],
                     use_container_width=True
                 )
 
             with col2:
-                st.write("Preprocessed Image")
+                st.subheader("Preprocessed Image")
                 st.image(
                     item["processed"],
                     clamp=True,
@@ -234,29 +368,41 @@ if st.session_state.last_batch_results:
                 )
 
             with col3:
-                st.write("Candidate Bright Regions")
+                st.subheader("Candidate Regions")
                 st.image(
                     item["mask"],
                     clamp=True,
                     use_container_width=True
                 )
 
-            st.success(
-                f"Predicted Grade: "
-                f"{result['Predicted Grade']} - "
-                f"{result['DR Category']}"
+            st.markdown(
+                '<div class="section-box">',
+                unsafe_allow_html=True
             )
 
-            st.metric(
-                "Model Output Score",
-                f"{result['Model Output Score (%)']:.2f}%"
-            )
+            col1, col2 = st.columns(2)
+
+            with col1:
+                st.metric(
+                    "Predicted Grade",
+                    f"{result['Predicted Grade']} - "
+                    f"{result['DR Category']}"
+                )
+
+            with col2:
+                st.metric(
+                    "Model Output Score",
+                    f"{result['Model Output Score (%)']:.2f}%"
+                )
+
+            st.markdown("</div>", unsafe_allow_html=True)
 
             st.caption(
-                "Model output score only; not a clinically validated probability."
+                "Model output score only; not a clinically "
+                "validated probability."
             )
 
-            st.subheader("Image Features")
+            st.subheader("🔬 Image Features")
 
             feature_data = {
                 key: value
@@ -269,18 +415,25 @@ if st.session_state.last_batch_results:
                 ]
             }
 
-            st.dataframe(
-                pd.DataFrame(
-                    list(feature_data.items()),
-                    columns=["Feature", "Value"]
-                ),
-                use_container_width=True
+            feature_df = pd.DataFrame(
+                list(feature_data.items()),
+                columns=["Feature", "Value"]
             )
-            
+
+            st.dataframe(
+                feature_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+
+# --------------------------------
 # PREDICTION HISTORY
+# --------------------------------
 
 st.divider()
-st.header("Prediction History")
+
+st.header("📋 Prediction History")
 
 if st.session_state.prediction_history:
 
@@ -300,17 +453,22 @@ if st.session_state.prediction_history:
 
     st.dataframe(
         history_df,
-        use_container_width=True
+        use_container_width=True,
+        hide_index=True
     )
 
     # CSV DOWNLOAD
+
     csv_data = history_df.to_csv(
         index=False,
         encoding="utf-8-sig"
     )
 
     # TXT DOWNLOAD
-    txt_data = history_df.to_string(index=False)
+
+    txt_data = history_df.to_string(
+        index=False
+    )
 
     col1, col2 = st.columns(2)
 
@@ -332,10 +490,29 @@ if st.session_state.prediction_history:
             use_container_width=True
         )
 
-    if st.button("Clear History"):
+    if st.button("🗑️ Clear History"):
         st.session_state.prediction_history = []
         st.session_state.last_batch_results = []
         st.rerun()
 
 else:
     st.info("No prediction history available yet.")
+
+
+# --------------------------------
+# FOOTER
+# --------------------------------
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align:center; color:#64748B; padding:15px;">
+        <p><b>Diabetic Retinopathy Detection</b></p>
+        <p>Developed using Python, OpenCV, MobileNetV2,
+        ONNX Runtime and Streamlit</p>
+        <p>Educational Computer Vision Project</p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
