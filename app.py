@@ -276,11 +276,7 @@ if st.session_state.last_batch_results:
                 ),
                 use_container_width=True
             )
-
-
-# PREDICTION HISTORY
-
-
+            
 # PREDICTION HISTORY
 
 st.divider()
@@ -292,7 +288,6 @@ if st.session_state.prediction_history:
         st.session_state.prediction_history
     )
 
-    # Display only selected columns
     display_columns = [
         "Image Name",
         "Predicted Grade",
@@ -301,23 +296,41 @@ if st.session_state.prediction_history:
         "Model Output Score (%)"
     ]
 
+    history_df = history_df[display_columns]
+
     st.dataframe(
-        history_df[display_columns],
+        history_df,
         use_container_width=True
     )
 
-    # Download only selected columns
-    csv_data = history_df[display_columns].to_csv(
+    # CSV DOWNLOAD
+    csv_data = history_df.to_csv(
         index=False,
         encoding="utf-8-sig"
     )
 
-    st.download_button(
-        label="Download Results as CSV",
-        data=csv_data,
-        file_name="dr_prediction_history.csv",
-        mime="text/csv"
-    )
+    # TXT DOWNLOAD
+    txt_data = history_df.to_string(index=False)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.download_button(
+            label="📊 Download CSV",
+            data=csv_data,
+            file_name="dr_prediction_history.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    with col2:
+        st.download_button(
+            label="📄 Download TXT",
+            data=txt_data,
+            file_name="dr_prediction_history.txt",
+            mime="text/plain",
+            use_container_width=True
+        )
 
     if st.button("Clear History"):
         st.session_state.prediction_history = []
